@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vType id="uav" vClass="private" length="14.0" width="10.0" height="3.0"
+           maxSpeed="1000.0" accel="10.0" decel="10.0" sigma="0"
+           color="0,100,255" guiShape="passenger" personCapacity="0"
+           jmIgnoreFoeProb="1" jmIgnoreKeepClearTime="0"/>
+    <route id="spawn_route" edges="spawn"/>
+</routes>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<edges>
+    <edge id="frame_S" from="SW" to="SE" numLanes="1" speed="1" width="2.0"/>
+    <edge id="frame_E" from="SE" to="NE" numLanes="1" speed="1" width="2.0"/>
+    <edge id="frame_N" from="NE" to="NW" numLanes="1" speed="1" width="2.0"/>
+    <edge id="frame_W" from="NW" to="SW" numLanes="1" speed="1" width="2.0"/>
+    <edge id="spawn" from="S0" to="S1" numLanes="5" speed="50" length="100"/>
+</edges>

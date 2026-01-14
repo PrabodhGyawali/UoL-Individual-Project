@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nodes>
+    <node id="SW" x="0"   y="0"   type="priority"/>
+    <node id="SE" x="400" y="0"   type="priority"/>
+    <node id="NE" x="400" y="400" type="priority"/>
+    <node id="NW" x="0"   y="400" type="priority"/>
+    <node id="S0" x="20"  y="5"   type="priority"/>
+    <node id="S1" x="120" y="5"   type="priority"/>
+</nodes>
