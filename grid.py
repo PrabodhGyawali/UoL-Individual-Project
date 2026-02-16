@@ -1,31 +1,35 @@
-# Discrete 2D grid helpers for multi-agent pathfinding.
-
-WIDTH = 20
-HEIGHT = 20
-
-# blocked cells as (x, y)
-obstacles = set()
+# Discrete 2D grid for multi-agent pathfinding.
 
 
-def in_bounds(cell):
-    x, y = cell
-    return 0 <= x < WIDTH and 0 <= y < HEIGHT
+class Grid:
+    def __init__(self, width, height, obstacles=None):
+        self.width = width
+        self.height = height
+        self.obstacles = set(obstacles or [])
 
+    def in_bounds(self, cell):
+        x, y = cell
+        return 0 <= x < self.width and 0 <= y < self.height
 
-def is_free(cell):
-    return in_bounds(cell) and cell not in obstacles
+    def is_obstacle(self, cell):
+        return cell in self.obstacles
 
+    def is_free(self, cell):
+        return self.in_bounds(cell) and not self.is_obstacle(cell)
 
-def neighbors(cell):
-    """4-connected moves plus wait (0, 0)."""
-    x, y = cell
-    result = []
-    for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)]:
-        n = (x + dx, y + dy)
-        if is_free(n):
+    def neighbors(self, cell):
+        """4-connected moves plus wait (0, 0). Skips out-of-bounds and obstacles."""
+        x, y = cell
+        result = []
+        for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)]:
+            n = (x + dx, y + dy)
+            if not self.in_bounds(n):
+                continue
+            if self.is_obstacle(n):
+                continue
             result.append(n)
-    return result
+        return result
 
-
-def manhattan(a, b):
-    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+    @staticmethod
+    def manhattan(a, b):
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
