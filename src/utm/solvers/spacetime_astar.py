@@ -5,6 +5,8 @@ import heapq
 import itertools
 import math
 
+from utm.solvers.base import ReservationTable
+
 
 class Path:
     """Space-time path: cell at each absolute timestep from start_time."""
@@ -25,41 +27,6 @@ class Path:
 
     def __len__(self):
         return len(self.cells)
-
-
-class ReservationTable:
-    """Vertex (cell, t) and edge (from, to, t) occupancy -> agent_id."""
-
-    def __init__(self):
-        self.vertex = {}  # (cell, t) -> agent_id
-        self.edge = {}    # (from_cell, to_cell, t) -> agent_id
-
-    def is_vertex_free(self, cell, t, agent_id=None):
-        who = self.vertex.get((cell, t))
-        return who is None or who == agent_id
-
-    def is_edge_free(self, from_cell, to_cell, t, agent_id=None):
-        # block reverse move at same t (swap / edge conflict)
-        who = self.edge.get((to_cell, from_cell, t))
-        return who is None or who == agent_id
-
-    def add_path(self, agent_id, path):
-        """Reserve a Path (or list of cells with start_time=0 if bare list)."""
-        if isinstance(path, Path):
-            start_time = path.start_time
-            cells = path.cells
-        else:
-            start_time = 0
-            cells = path
-        for i, cell in enumerate(cells):
-            t = start_time + i
-            self.vertex[(cell, t)] = agent_id
-            if i + 1 < len(cells):
-                self.edge[(cell, cells[i + 1], t)] = agent_id
-
-    def clear(self):
-        self.vertex.clear()
-        self.edge.clear()
 
 
 reservations = ReservationTable()

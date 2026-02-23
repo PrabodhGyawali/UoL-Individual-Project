@@ -1,5 +1,6 @@
-from grid import Grid
-from spacetime_astar import ReservationTable, space_time_astar
+from utm.airspace.grid import Grid
+from utm.solvers.base import ReservationTable
+from utm.solvers.spacetime_astar import space_time_astar
 
 
 def test_simple_straight_path():
