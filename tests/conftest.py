@@ -1,4 +1,9 @@
-def paths_conflict_free(paths):
+from __future__ import annotations
+
+from utm.solvers.spacetime_astar import Path
+
+
+def paths_conflict_free(paths: dict[str, Path]) -> bool:
     """True if no two paths share a cell at the same time, and none swap cells."""
     ids = list(paths.keys())
     if not ids:
@@ -7,7 +12,7 @@ def paths_conflict_free(paths):
     max_t = max(p.end_time for p in paths.values())
 
     for t in range(min_t, max_t + 1):
-        seen = {}
+        seen: dict[tuple[int, int, int], str] = {}
         for aid in ids:
             cell = paths[aid].cell_at(t)
             if cell is None:

@@ -1,46 +1,53 @@
 # Cooperative Pathfinding by David Silver helped with implementation of space-time a star.
 # Link to article: https://davidstarsilver.wordpress.com/wp-content/uploads/2025/05/aiw-06.pdf
 
+from __future__ import annotations
+
 import heapq
 import itertools
 import math
+from dataclasses import dataclass
 
+from utm.airspace.grid import Cell, Grid
 from utm.solvers.base import ReservationTable
 
+StateKey = tuple[Cell, int]
 
+
+@dataclass
 class Path:
     """Space-time path: cell at each absolute timestep from start_time."""
 
-    def __init__(self, start_time, cells):
-        self.start_time = start_time
-        self.cells = list(cells)
+    start_time: int
+    cells: list[Cell]
 
-    def cell_at(self, t):
+    def cell_at(self, t: int) -> Cell | None:
         idx = t - self.start_time
         if 0 <= idx < len(self.cells):
             return self.cells[idx]
         return None
 
     @property
-    def end_time(self):
+    def end_time(self) -> int:
         return self.start_time + len(self.cells) - 1
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.cells)
 
 
-reservations = ReservationTable()
+reservations: ReservationTable = ReservationTable()
 
 
 def space_time_astar(
-    grid,
-    start,
-    goal,
-    start_time,
-    reservations,
-    agent_id,
-    max_horizon=200,
-):
+    grid: Grid,
+    start: Cell,
+    goal: Cell,
+    start_time: int,
+    reservations: ReservationTable,
+    agent_id: str,
+    max_horizon: int = 200,
+    allow_vertical: bool = True,
+) -> Path | None:
     """Shortest space-time path avoiding `reservations`. Wait is allowed.
 
     Returns Path or None.
@@ -53,17 +60,17 @@ def space_time_astar(
     counter = itertools.count()
     max_time = start_time + max_horizon
 
-    open_heap = []
-    start_key = (start, start_time)
+    open_heap: list[tuple[int, int, StateKey]] = []
+    start_key: StateKey = (start, start_time)
     heapq.heappush(
         open_heap, (grid.manhattan(start, goal), next(counter), start_key)
     )
-    g_score = {start_key: 0}
-    parent = {}
-    closed = set()
+    g_score: dict[StateKey, int] = {start_key: 0}
+    parent: dict[StateKey, StateKey] = {}
+    closed: set[StateKey] = set()
 
     while open_heap:
-        f, _, key = heapq.heappop(open_heap)
+        _f, _, key = heapq.heappop(open_heap)
         if key in closed:
             continue
         closed.add(key)
@@ -75,13 +82,13 @@ def space_time_astar(
         if t >= max_time:
             continue
 
-        for nxt in grid.neighbors(cell):
+        for nxt in grid.neighbors(cell, allow_vertical=allow_vertical):
             nt = t + 1
             if not reservations.is_vertex_free(nxt, nt, agent_id):
                 continue
             if not reservations.is_edge_free(cell, nxt, t, agent_id):
                 continue
-            nkey = (nxt, nt)
+            nkey: StateKey = (nxt, nt)
             tent = g_score[key] + 1
             if tent >= g_score.get(nkey, math.inf):
                 continue
@@ -95,9 +102,11 @@ def space_time_astar(
     return None
 
 
-def _reconstruct(parent, key, start_time):
-    cells = []
-    cur = key
+def _reconstruct(
+    parent: dict[StateKey, StateKey], key: StateKey, start_time: int
+) -> Path:
+    cells: list[Cell] = []
+    cur: StateKey | None = key
     while cur is not None:
         cells.append(cur[0])
         cur = parent.get(cur)
