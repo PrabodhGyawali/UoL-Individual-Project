@@ -3,7 +3,9 @@
 Implemented own grid to test solvers on.
 
 Plan:
-- [ ] Code Prioritized Planner
+- [x] Code Prioritized Planner
+- [x] Benchmark existing planners
+- [ ] Code CBS
 
 ## Setup
 
@@ -20,3 +22,21 @@ pytest
 # or
 python -m pytest tests/ -v
 ```
+
+## Benchmarks
+
+Compare Independent A* and Prioritised on random start/goal batches:
+
+```bash
+python scripts/benchmark_planners.py --agents 20 --grid 10x10 --layers 1 --trials 10 --seed 0
+```
+
+## Path playback (pygame)
+
+Visualizer is **`scripts/playback.py`** (`run_playback(grid, requests, plans)`) — separate from the benchmark. Use `--playback` to open it on the last trial.
+
+```bash
+python scripts/benchmark_planners.py --agents 12 --grid 10x10 --seed 0 --playback
+```
+
+Controls: `SPACE` pause, `←`/`→` step, `N` next planner, `H` hide/hold finished, `R` reset, `ESC` quit.
