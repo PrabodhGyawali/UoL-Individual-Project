@@ -1,6 +1,6 @@
 """Compare planners on an identical batch of routing requests.
 
-Reports planning time, success rate, and average path length.
+Reports planning time, success rate, conflicts, average path length, and makespan.
 
 Optional --playback: open scripts/playback.py on the last trial's plans.
 
@@ -21,7 +21,9 @@ from statistics import mean
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from utm.airspace.grid import Cell, Grid
+from utm.metrics.conflicts import count_conflicts
 from utm.solvers.base import AgentRequest, ReservationTable, Solver
+from utm.solvers.cbs import CBSSolver
 from utm.solvers.independent_astar import IndependentAstarSolver
 from utm.solvers.prioritized import PrioritizedSolver
 from utm.solvers.spacetime_astar import Path as AgentPath
@@ -29,6 +31,7 @@ from utm.solvers.spacetime_astar import Path as AgentPath
 PLANNERS: list[tuple[str, type[Solver]]] = [
     ("A*", IndependentAstarSolver),
     ("Prioritised", PrioritizedSolver),
+    ("CBS", CBSSolver),
 ]
 
 
@@ -62,11 +65,15 @@ def evaluate(
     n_success = len(paths)
     success_pct = 100.0 * n_success / n_requests if n_requests else 0.0
     avg_len = mean(len(p.cells) - 1 for p in paths.values()) if paths else 0.0
+    makespan = max((p.end_time for p in paths.values()), default=0)
+    conflicts = count_conflicts(paths)
 
     metrics = {
         "runtime_ms": elapsed_ms,
         "success_pct": success_pct,
+        "conflicts": conflicts,
         "avg_path_length": avg_len,
+        "makespan": makespan,
     }
     return metrics, paths
 
@@ -96,8 +103,8 @@ def run_trials(
 
 def print_table(results: dict[str, list[dict]]) -> list[dict]:
     header = (
-        f"{'Planner':<14}{'Avg Runtime (ms)':>18}"
-        f"{'Success (%)':>13}{'Avg Path Len':>14}"
+        f"{'Planner':<14}{'Avg Runtime (ms)':>18}{'Success (%)':>13}"
+        f"{'Conflicts':>11}{'Avg Path Len':>14}{'Makespan':>10}"
     )
     print(header)
     print("-" * len(header))
@@ -108,12 +115,14 @@ def print_table(results: dict[str, list[dict]]) -> list[dict]:
             "planner": name,
             "runtime_ms": mean(r["runtime_ms"] for r in runs),
             "success_pct": mean(r["success_pct"] for r in runs),
+            "conflicts": mean(r["conflicts"] for r in runs),
             "avg_path_length": mean(r["avg_path_length"] for r in runs),
+            "makespan": mean(r["makespan"] for r in runs),
         }
         rows.append(row)
         print(
-            f"{row['planner']:<14}{row['runtime_ms']:>18.1f}"
-            f"{row['success_pct']:>13.0f}{row['avg_path_length']:>14.1f}"
+            f"{row['planner']:<14}{row['runtime_ms']:>18.1f}{row['success_pct']:>13.0f}"
+            f"{row['conflicts']:>11.1f}{row['avg_path_length']:>14.1f}{row['makespan']:>10.1f}"
         )
     return rows
 
@@ -124,8 +133,14 @@ def main() -> None:
     parser.add_argument("--grid", default="10x10", help="WIDTHxHEIGHT")
     parser.add_argument("--layers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--trials", type=int, default=1, help="average over this many random instances")
-    parser.add_argument("--playback", action="store_true", help="open scripts/playback.py on the last trial")
+    parser.add_argument(
+        "--trials", type=int, default=1, help="average over this many random instances"
+    )
+    parser.add_argument(
+        "--playback",
+        action="store_true",
+        help="open scripts/playback.py on the last trial",
+    )
     args = parser.parse_args()
 
     width, height = (int(v) for v in args.grid.lower().split("x"))

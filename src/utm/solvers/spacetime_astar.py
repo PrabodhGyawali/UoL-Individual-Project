@@ -47,14 +47,15 @@ def space_time_astar(
     agent_id: str,
     max_horizon: int = 200,
     allow_vertical: bool = True,
+    blocked_vertices: frozenset[tuple[Cell, int]] = frozenset(),
+    blocked_edges: frozenset[tuple[Cell, Cell, int]] = frozenset(),
 ) -> Path | None:
-    """Shortest space-time path avoiding `reservations`. Wait is allowed.
-
-    Returns Path or None.
-    """
+    """Shortest space-time path avoiding reservations and optional CBS blocks."""
     if not grid.is_free(start) or not grid.is_free(goal):
         return None
     if not reservations.is_vertex_free(start, start_time, agent_id):
+        return None
+    if (start, start_time) in blocked_vertices:
         return None
 
     counter = itertools.count()
@@ -87,6 +88,10 @@ def space_time_astar(
             if not reservations.is_vertex_free(nxt, nt, agent_id):
                 continue
             if not reservations.is_edge_free(cell, nxt, t, agent_id):
+                continue
+            if (nxt, nt) in blocked_vertices:
+                continue
+            if (cell, nxt, t) in blocked_edges:
                 continue
             nkey: StateKey = (nxt, nt)
             tent = g_score[key] + 1

@@ -5,7 +5,8 @@ Implemented own grid to test solvers on.
 Plan:
 - [x] Code Prioritized Planner
 - [x] Benchmark existing planners
-- [ ] Code CBS
+- [x] Code CBS
+- [ ] Code PIBT
 
 ## Setup
 
@@ -25,7 +26,7 @@ python -m pytest tests/ -v
 
 ## Benchmarks
 
-Compare Independent A* and Prioritised on random start/goal batches:
+Compare Independent A*, Prioritised, and CBS on random start/goal batches:
 
 ```bash
 python scripts/benchmark_planners.py --agents 20 --grid 10x10 --layers 1 --trials 10 --seed 0
