@@ -26,10 +26,11 @@ python -m pytest tests/ -v
 
 ## Benchmarks
 
-Compare Independent A*, Prioritised, and CBS on random start/goal batches:
+Compare Independent A*, Prioritised, and CBS (runtime, success, conflicts, path length, makespan):
 
 ```bash
 python scripts/benchmark_planners.py --agents 20 --grid 10x10 --layers 1 --trials 10 --seed 0
+python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10 --out results.csv
 ```
 
 ## Path playback (pygame)

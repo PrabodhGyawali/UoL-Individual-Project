@@ -1,17 +1,20 @@
 """Compare planners on an identical batch of routing requests.
 
-Reports planning time, success rate, conflicts, average path length, and makespan.
+Reports the standard MAPF benchmarking metrics: planning time, success rate,
+number of conflicts, average path length, and makespan.
 
 Optional --playback: open scripts/playback.py on the last trial's plans.
 
 Example:
     python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10
     python scripts/benchmark_planners.py --agents 12 --grid 10x10 --playback
+    python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10 --out results.csv
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import random
 import sys
 import time
@@ -36,7 +39,7 @@ PLANNERS: list[tuple[str, type[Solver]]] = [
 
 
 def make_requests(grid: Grid, n: int, rng: random.Random) -> list[AgentRequest]:
-    """Sample n requests with distinct starts and independently sampled goals."""
+    """Sample n requests with distinct start cells and independently sampled goals."""
     cells: list[Cell] = [
         (x, y, z)
         for x in range(grid.width)
@@ -122,7 +125,8 @@ def print_table(results: dict[str, list[dict]]) -> list[dict]:
         rows.append(row)
         print(
             f"{row['planner']:<14}{row['runtime_ms']:>18.1f}{row['success_pct']:>13.0f}"
-            f"{row['conflicts']:>11.1f}{row['avg_path_length']:>14.1f}{row['makespan']:>10.1f}"
+            f"{row['conflicts']:>11.1f}{row['avg_path_length']:>14.1f}"
+            f"{row['makespan']:>10.1f}"
         )
     return rows
 
@@ -136,6 +140,7 @@ def main() -> None:
     parser.add_argument(
         "--trials", type=int, default=1, help="average over this many random instances"
     )
+    parser.add_argument("--out", help="write the averaged results to this CSV path")
     parser.add_argument(
         "--playback",
         action="store_true",
@@ -149,7 +154,24 @@ def main() -> None:
     results, requests, plans = run_trials(
         grid, args.agents, args.seed, args.trials
     )
-    print_table(results)
+    rows = print_table(results)
+
+    if args.out:
+        with open(args.out, "w", newline="") as f:
+            writer = csv.DictWriter(
+                f,
+                fieldnames=[
+                    "planner",
+                    "runtime_ms",
+                    "success_pct",
+                    "conflicts",
+                    "avg_path_length",
+                    "makespan",
+                ],
+            )
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"\nresults written to {args.out}")
 
     if args.playback:
         from playback import run_playback
