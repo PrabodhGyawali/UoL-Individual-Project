@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from utm.airspace.grid import Grid
 from utm.solvers.base import AgentRequest, ReservationTable, Solver
-from utm.solvers.spacetime_astar import Path, space_time_astar
-
+from utm.solvers.spacetime_astar import space_time_astar
+from utm.flightplan import Path
 
 class PrioritizedSolver(Solver):
     name = "prioritized"

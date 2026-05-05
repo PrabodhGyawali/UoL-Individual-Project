@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from utm.solvers.spacetime_astar import Path
+from utm.flightplan import Path
 
 
 def paths_conflict_free(paths: dict[str, Path]) -> bool:

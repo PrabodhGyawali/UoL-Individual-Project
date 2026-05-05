@@ -8,7 +8,7 @@ conflicts a *naive*, uncoordinated planner (IndependentAstarSolver) leaves behin
 from __future__ import annotations
 
 from utm.airspace.grid import Cell
-from utm.solvers.spacetime_astar import Path
+from utm.flightplan import Path
 
 
 def count_conflicts(paths: dict[str, Path]) -> int:

@@ -4,12 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
 from utm.airspace.grid import Cell, Grid
-
-if TYPE_CHECKING:
-    from utm.solvers.spacetime_astar import Path
+from utm.flightplan import Path
 
 
 @dataclass

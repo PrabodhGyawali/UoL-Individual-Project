@@ -9,8 +9,8 @@ from __future__ import annotations
 import colorsys
 
 from utm.airspace.grid import Cell, Grid
+from utm.flightplan import Path
 from utm.solvers.base import AgentRequest
-from utm.solvers.spacetime_astar import Path
 
 PlansByPlanner = dict[str, dict[str, Path]]
 

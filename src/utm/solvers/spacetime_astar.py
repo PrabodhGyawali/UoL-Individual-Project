@@ -6,34 +6,12 @@ from __future__ import annotations
 import heapq
 import itertools
 import math
-from dataclasses import dataclass
 
 from utm.airspace.grid import Cell, Grid
+from utm.flightplan import Path
 from utm.solvers.base import ReservationTable
 
 StateKey = tuple[Cell, int]
-
-
-@dataclass
-class Path:
-    """Space-time path: cell at each absolute timestep from start_time."""
-
-    start_time: int
-    cells: list[Cell]
-
-    def cell_at(self, t: int) -> Cell | None:
-        idx = t - self.start_time
-        if 0 <= idx < len(self.cells):
-            return self.cells[idx]
-        return None
-
-    @property
-    def end_time(self) -> int:
-        return self.start_time + len(self.cells) - 1
-
-    def __len__(self) -> int:
-        return len(self.cells)
-
 
 reservations: ReservationTable = ReservationTable()
 

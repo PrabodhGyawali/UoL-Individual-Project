@@ -29,7 +29,7 @@ from utm.solvers.base import AgentRequest, ReservationTable, Solver
 from utm.solvers.cbs import CBSSolver
 from utm.solvers.independent_astar import IndependentAstarSolver
 from utm.solvers.prioritized import PrioritizedSolver
-from utm.solvers.spacetime_astar import Path as AgentPath
+from utm.flightplan import Path as AgentPath
 
 PLANNERS: list[tuple[str, type[Solver]]] = [
     ("A*", IndependentAstarSolver),

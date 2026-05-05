@@ -13,8 +13,8 @@ from dataclasses import dataclass, field
 
 from utm.airspace.grid import Cell, Grid
 from utm.solvers.base import AgentRequest, ReservationTable, Solver
-from utm.solvers.spacetime_astar import Path, space_time_astar
-
+from utm.solvers.spacetime_astar import space_time_astar
+from utm.flightplan import Path
 
 @dataclass(frozen=True)
 class VertexConstraint:
