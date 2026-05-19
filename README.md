@@ -3,10 +3,15 @@
 Implemented own grid to test solvers on.
 
 Plan:
+
+### Planners
 - [x] Code Prioritized Planner
 - [x] Benchmark existing planners
 - [x] Code CBS
 - [ ] Code PIBT
+
+### UTM Simulation
+- [ ] Simulate UTM Airspace
 
 ## Setup
 
@@ -32,6 +37,18 @@ Compare Independent A*, Prioritised, and CBS (runtime, success, conflicts, path 
 python scripts/benchmark_planners.py --agents 20 --grid 10x10 --layers 1 --trials 10 --seed 0
 python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10 --out results.csv
 ```
+
+## Simulation sweep
+
+```bash
+python scripts/experiment_system.py --ticks 50 --seeds 5 --out results/sweep.csv
+```
+
+Compares A*, Prioritised, and CBS over seeds.
+
+Metrics: submitted, completed, rejected, mean delay, rejection rate, mean path length.
+
+- Failed authorizations are deferred (`requested_departure = now+1`) until `max_wait` then rejected.
 
 ## Path playback (pygame)
 

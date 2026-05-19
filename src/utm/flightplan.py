@@ -13,12 +13,12 @@ class PlanStatus(Enum):
     AUTHORIZED = auto()
     ACTIVE = auto()
     COMPLETED = auto()
+    REJECTED = auto()
 
 
 @dataclass
 class Path:
     """Space-time path: cell at each absolute timestep from start_time."""
-
     start_time: int
     cells: list[Cell]
 
@@ -42,5 +42,7 @@ class FlightPlan:
     agent_id: str
     origin: Cell
     destination: Cell
+    requested_departure: int = 0
     path: Path | None = None
     status: PlanStatus = PlanStatus.SUBMITTED
+    delay: int = 0

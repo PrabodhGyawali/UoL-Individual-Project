@@ -16,7 +16,7 @@ class DemandGenerator:
     max_spawn_per_tick: int = 2
     _counter: itertools.count = field(default_factory=itertools.count, repr=False)
 
-    def generate(self, occupied: set[Cell]) -> list[FlightPlan]:
+    def generate(self, now: int, occupied: set[Cell]) -> list[FlightPlan]:
         free = [
             (x, y, z)
             for x in range(self.grid.width)
@@ -44,6 +44,7 @@ class DemandGenerator:
                     agent_id=aid,
                     origin=start,
                     destination=goal,
+                    requested_departure=now,
                     status=PlanStatus.SUBMITTED,
                 )
             )

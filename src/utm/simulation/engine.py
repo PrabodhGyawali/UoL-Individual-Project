@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from statistics import mean
 
 from utm.agent import Agent
 from utm.airspace.grid import Cell, Grid
@@ -13,9 +14,24 @@ from utm.solvers.base import AgentRequest, ReservationTable, Solver
 class TickResult:
     demands: list[FlightPlan] = field(default_factory=list)
     authorized: list[tuple[str, Path]] = field(default_factory=list)
+    deferred: list[FlightPlan] = field(default_factory=list)
     rejected: list[FlightPlan] = field(default_factory=list)
     moves: list[tuple[str, Cell, Cell, int, int]] = field(default_factory=list)
     completed: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RunSummary:
+    solver: str
+    duration: int
+    submitted: int
+    completed: int
+    rejected: int
+    pending: int
+    active: int
+    rejection_rate: float
+    mean_delay: float
+    mean_path_length: float
 
 
 @dataclass
@@ -23,9 +39,13 @@ class SimulationEngine:
     grid: Grid
     solver: Solver
     demand: DemandGenerator
+    max_wait_ticks: int = 5
     reservations: ReservationTable = field(default_factory=ReservationTable)
     agents: dict[str, Agent] = field(default_factory=dict)
+    pending: list[FlightPlan] = field(default_factory=list)
+    rejected: list[FlightPlan] = field(default_factory=list)
     time: int = 0
+    submitted_count: int = 0
 
     def run(self, duration: int) -> list[TickResult]:
         results: list[TickResult] = []
@@ -40,14 +60,26 @@ class SimulationEngine:
             for a in self.agents.values()
             if not a.finished and a.flight_plan is not None
         }
-        plans = self.demand.generate(occupied)
-        result.demands = list(plans)
-        self._authorize(plans, result)
+        new_plans = self.demand.generate(self.time, occupied)
+        result.demands = list(new_plans)
+        self.pending.extend(new_plans)
+        self.submitted_count += len(new_plans)
+
+        ready = [fp for fp in self.pending if fp.requested_departure <= self.time]
+        carry = [fp for fp in self.pending if fp.requested_departure > self.time]
+        self._authorize(ready, result, carry)
+        self.pending = carry
+
         self._step(result)
         self.time += 1
         return result
 
-    def _authorize(self, plans: list[FlightPlan], result: TickResult) -> None:
+    def _authorize(
+        self,
+        plans: list[FlightPlan],
+        result: TickResult,
+        still_pending: list[FlightPlan],
+    ) -> None:
         if not plans:
             return
         now = self.time
@@ -56,7 +88,7 @@ class SimulationEngine:
                 agent_id=fp.agent_id,
                 start=fp.origin,
                 goal=fp.destination,
-                start_time=now,
+                start_time=max(fp.requested_departure, now),
             )
             for fp in plans
         ]
@@ -64,7 +96,15 @@ class SimulationEngine:
         for fp in plans:
             planned = paths.get(fp.agent_id)
             if planned is None:
-                result.rejected.append(fp)
+                fp.delay += 1
+                if fp.delay > self.max_wait_ticks:
+                    fp.status = PlanStatus.REJECTED
+                    self.rejected.append(fp)
+                    result.rejected.append(fp)
+                else:
+                    fp.requested_departure = now + 1
+                    still_pending.append(fp)
+                    result.deferred.append(fp)
                 continue
             fp.path = planned
             fp.status = PlanStatus.ACTIVE
@@ -101,3 +141,31 @@ class SimulationEngine:
 
     def finished_agents(self) -> list[Agent]:
         return [a for a in self.agents.values() if a.finished]
+
+    def summary(self) -> RunSummary:
+        completed_fps = [
+            a.flight_plan
+            for a in self.agents.values()
+            if a.finished and a.flight_plan is not None
+        ]
+        delays = [fp.delay for fp in completed_fps]
+        path_lens = [
+            len(fp.path.cells) - 1
+            for fp in completed_fps
+            if fp.path is not None and fp.path.cells
+        ]
+        n_completed = len(completed_fps)
+        n_rejected = len(self.rejected)
+        resolved = n_completed + n_rejected
+        return RunSummary(
+            solver=self.solver.name,
+            duration=self.time,
+            submitted=self.submitted_count,
+            completed=n_completed,
+            rejected=n_rejected,
+            pending=len(self.pending),
+            active=len(self.active_agents()),
+            rejection_rate=(n_rejected / resolved) if resolved else 0.0,
+            mean_delay=mean(delays) if delays else 0.0,
+            mean_path_length=mean(path_lens) if path_lens else 0.0,
+        )
