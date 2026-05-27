@@ -7,16 +7,14 @@ from utm.solvers.cbs import CBSSolver
 
 seed = 0
 max_ticks = 30
-spawn_chance = 1
-max_spawn_per_tick = 10
+arrival_rate = 2.0
 max_wait_ticks = 5
 sim_grid = Grid(width=7, height=7, layers=1)
 solver = CBSSolver()
 demand = DemandGenerator(
     grid=sim_grid,
+    arrival_rate=arrival_rate,
     rng=random.Random(seed),
-    spawn_chance=spawn_chance,
-    max_spawn_per_tick=max_spawn_per_tick,
 )
 engine = SimulationEngine(
     grid=sim_grid,
@@ -28,9 +26,8 @@ engine = SimulationEngine(
 print("=== sim start ===")
 print(
     f"grid={sim_grid.width}x{sim_grid.height}x{sim_grid.layers} "
-    f"max_ticks={max_ticks} spawn_chance={spawn_chance} "
-    f"max_spawn_per_tick={max_spawn_per_tick} max_wait={max_wait_ticks} "
-    f"seed={seed} solver={solver.name}"
+    f"max_ticks={max_ticks} arrival_rate={arrival_rate} "
+    f"max_wait={max_wait_ticks} seed={seed} solver={solver.name}"
 )
 
 for _ in range(max_ticks):

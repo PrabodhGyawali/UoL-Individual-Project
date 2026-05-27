@@ -41,10 +41,10 @@ python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10 --out 
 ## Simulation sweep
 
 ```bash
-python scripts/experiment_system.py --ticks 50 --seeds 5 --out results/sweep.csv
+python scripts/experiment_system.py --ticks 50 --seeds 5 --arrival-rate 0.5 --out results/sweep.csv
 ```
 
-Compares A*, Prioritised, and CBS over seeds.
+Compares A*, Prioritised, and CBS over seeds. Demand is Poisson (`arrival_rate` = expected plans per tick), optional OD distance band.
 
 Metrics: submitted, completed, rejected, mean delay, rejection rate, mean path length.
 

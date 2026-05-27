@@ -1,7 +1,7 @@
 """Simulation sweeps: solvers x seeds -> CSV/summary.
 
 Example:
-    python scripts/experiment_system.py --ticks 50 --seeds 5 --out results/sweep.csv
+    python scripts/experiment_system.py --ticks 50 --seeds 5 --arrival-rate 0.5 --out results/sweep.csv
 """
 
 from __future__ import annotations
@@ -34,15 +34,17 @@ def run_once(
     grid: Grid,
     seed: int,
     ticks: int,
-    spawn_chance: float,
-    max_spawn: int,
+    arrival_rate: float,
     max_wait: int,
+    min_distance: int,
+    max_distance: int | None,
 ) -> RunSummary:
     demand = DemandGenerator(
         grid=grid,
+        arrival_rate=arrival_rate,
         rng=random.Random(seed),
-        spawn_chance=spawn_chance,
-        max_spawn_per_tick=max_spawn,
+        min_distance=min_distance,
+        max_distance=max_distance,
     )
     engine = SimulationEngine(
         grid=grid,
@@ -61,8 +63,19 @@ def main() -> None:
     parser.add_argument("--ticks", type=int, default=50)
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed0", type=int, default=0)
-    parser.add_argument("--spawn-chance", type=float, default=0.5)
-    parser.add_argument("--max-spawn", type=int, default=2)
+    parser.add_argument(
+        "--arrival-rate",
+        type=float,
+        default=0.5,
+        help="expected new flight plans per tick (Poisson λ)",
+    )
+    parser.add_argument("--min-distance", type=int, default=0)
+    parser.add_argument(
+        "--max-distance",
+        type=int,
+        default=None,
+        help="max Manhattan OD distance (default: no upper bound)",
+    )
     parser.add_argument("--max-wait", type=int, default=20)
     parser.add_argument("--out", help="write per-run rows to CSV")
     args = parser.parse_args()
@@ -79,14 +92,16 @@ def main() -> None:
                 grid,
                 seed=seed,
                 ticks=args.ticks,
-                spawn_chance=args.spawn_chance,
-                max_spawn=args.max_spawn,
+                arrival_rate=args.arrival_rate,
                 max_wait=args.max_wait,
+                min_distance=args.min_distance,
+                max_distance=args.max_distance,
             )
             row = {
                 "seed": seed,
                 "solver": label,
                 "solver_name": summary.solver,
+                "arrival_rate": args.arrival_rate,
                 "duration": summary.duration,
                 "submitted": summary.submitted,
                 "completed": summary.completed,

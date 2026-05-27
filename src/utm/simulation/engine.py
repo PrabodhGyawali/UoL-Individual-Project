@@ -55,12 +55,7 @@ class SimulationEngine:
 
     def tick(self) -> TickResult:
         result = TickResult()
-        occupied = {
-            a.current_cell
-            for a in self.agents.values()
-            if not a.finished and a.flight_plan is not None
-        }
-        new_plans = self.demand.generate(self.time, occupied)
+        new_plans = self.demand.generate(self.time)
         result.demands = list(new_plans)
         self.pending.extend(new_plans)
         self.submitted_count += len(new_plans)

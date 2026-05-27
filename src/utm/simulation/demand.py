@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import random
 from dataclasses import dataclass, field
 
@@ -11,41 +12,83 @@ from utm.flightplan import FlightPlan, PlanStatus
 @dataclass
 class DemandGenerator:
     grid: Grid
+    arrival_rate: float
     rng: random.Random
-    spawn_chance: float = 0.5
-    max_spawn_per_tick: int = 2
+    min_distance: int = 0
+    """Minimum Manhattan origin-destination distance (controls requested flight length)."""
+    max_distance: int | None = None
     _counter: itertools.count = field(default_factory=itertools.count, repr=False)
+    """Maximum Manhattan origin-destination distance, or None for no upper bound."""
 
-    def generate(self, now: int, occupied: set[Cell]) -> list[FlightPlan]:
-        free = [
-            (x, y, z)
-            for x in range(self.grid.width)
-            for y in range(self.grid.height)
-            for z in range(self.grid.layers)
-            if self.grid.is_free((x, y, z)) and (x, y, z) not in occupied
-        ]
+    def generate(self, now: int) -> list[FlightPlan]:
         plans: list[FlightPlan] = []
-        while (
-            len(plans) < self.max_spawn_per_tick
-            and len(free) >= 2
-            and self.rng.random() < self.spawn_chance
-        ):
-            start = self.rng.choice(free)
-            goals = [c for c in free if c != start]
-            if not goals:
-                break
-            goal = self.rng.choice(goals)
-            free = [c for c in free if c != start]
+        for _ in range(self._sample_poisson(self.arrival_rate)):
+            origin = self._random_free_cell()
+            destination = self._random_cell_at_distance(origin)
             n = next(self._counter)
-            aid = f"a{n}"
+            plan_id = f"fp{n}"
             plans.append(
                 FlightPlan(
-                    plan_id=f"fp-{aid}",
-                    agent_id=aid,
-                    origin=start,
-                    destination=goal,
+                    plan_id=plan_id,
+                    agent_id=f"uas-{plan_id}",
+                    origin=origin,
+                    destination=destination,
                     requested_departure=now,
                     status=PlanStatus.SUBMITTED,
                 )
             )
         return plans
+
+    def _sample_poisson(self, lam: float) -> int:
+        """Knuth's algorithm; avoids a numpy dep for a simple arrival process."""
+        if lam <= 0:
+            return 0
+        threshold = math.exp(-lam)
+        k = 0
+        p = 1.0
+        while True:
+            k += 1
+            p *= self.rng.random()
+            if p <= threshold:
+                return k - 1
+
+    def _random_free_cell(self, attempts: int = 200) -> Cell:
+        for _ in range(attempts):
+            cell = (
+                self.rng.randrange(self.grid.width),
+                self.rng.randrange(self.grid.height),
+                self.rng.randrange(self.grid.layers),
+            )
+            if self.grid.is_free(cell):
+                return cell
+        raise RuntimeError("could not find a free origin cell")
+
+    def _random_cell_at_distance(self, origin: Cell, attempts: int = 200) -> Cell:
+        """A free cell whose Manhattan distance from `origin` falls within
+        [min_distance, max_distance]. Falls back to any free cell != origin if
+        no cell satisfying the distance band is found within `attempts` tries
+        (e.g. a distance band that does not fit on a small grid)."""
+        for _ in range(attempts):
+            cell = (
+                self.rng.randrange(self.grid.width),
+                self.rng.randrange(self.grid.height),
+                self.rng.randrange(self.grid.layers),
+            )
+            if cell == origin or not self.grid.is_free(cell):
+                continue
+            distance = Grid.manhattan(origin, cell)
+            if distance < self.min_distance:
+                continue
+            if self.max_distance is not None and distance > self.max_distance:
+                continue
+            return cell
+
+        for _ in range(attempts):
+            cell = (
+                self.rng.randrange(self.grid.width),
+                self.rng.randrange(self.grid.height),
+                self.rng.randrange(self.grid.layers),
+            )
+            if cell != origin and self.grid.is_free(cell):
+                return cell
+        raise RuntimeError("could not find a free destination cell")
