@@ -43,6 +43,7 @@ class FlightPlan:
     origin: Cell
     destination: Cell
     requested_departure: int = 0
+    priority: int = 0
     path: Path | None = None
     status: PlanStatus = PlanStatus.SUBMITTED
     delay: int = 0

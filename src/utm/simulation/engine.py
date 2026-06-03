@@ -108,6 +108,7 @@ class SimulationEngine:
                 agent_id=fp.agent_id,
                 current_cell=planned.cells[0],
                 flight_plan=fp,
+                current_sector_id="",
                 path_index=0,
             )
             result.authorized.append((fp.agent_id, planned))
@@ -126,7 +127,7 @@ class SimulationEngine:
                 self.reservations.remove_path(aid, p)
                 result.completed.append(aid)
                 continue
-            ag.advance_to(p.cells[next_index], next_index)
+            ag.advance_to(p.cells[next_index], ag.current_sector_id, next_index)
             result.moves.append(
                 (aid, prev_cell, ag.current_cell, prev_idx, ag.path_index)
             )
