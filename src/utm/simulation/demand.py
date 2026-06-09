@@ -1,3 +1,5 @@
+"""Generates new flight-plan submissions over time (a Poisson arrival process per sector)."""
+
 from __future__ import annotations
 
 import itertools
@@ -6,41 +8,52 @@ import random
 from dataclasses import dataclass, field
 
 from utm.airspace.grid import Cell, Grid
-from utm.flightplan import FlightPlan, PlanStatus
+from utm.airspace.network import SectorNetwork
+from utm.airspace.sector import Sector
+from utm.flightplan import FlightPlan
 
 
 @dataclass
 class DemandGenerator:
     grid: Grid
+    network: SectorNetwork
     arrival_rate: float
     rng: random.Random
+    min_priority: int = 0
+    max_priority: int = 0
     min_distance: int = 0
     """Minimum Manhattan origin-destination distance (controls requested flight length)."""
     max_distance: int | None = None
-    _counter: itertools.count = field(default_factory=itertools.count, repr=False)
     """Maximum Manhattan origin-destination distance, or None for no upper bound."""
+
+    _counter: itertools.count = field(default_factory=itertools.count, repr=False)
 
     def generate(self, now: int) -> list[FlightPlan]:
         plans: list[FlightPlan] = []
-        for _ in range(self._sample_poisson(self.arrival_rate)):
-            origin = self._random_free_cell()
-            destination = self._random_cell_at_distance(origin)
-            n = next(self._counter)
-            plan_id = f"fp{n}"
-            plans.append(
-                FlightPlan(
-                    plan_id=plan_id,
-                    agent_id=f"uas-{plan_id}",
-                    origin=origin,
-                    destination=destination,
-                    requested_departure=now,
-                    status=PlanStatus.SUBMITTED,
+        for sector in self.network.sectors.values():
+            for _ in range(self._sample_poisson(self.arrival_rate)):
+                origin = self._random_cell_in_sector(sector)
+                destination = self._random_cell_at_distance(origin)
+                plan_id = f"fp{next(self._counter)}"
+                priority = (
+                    self.rng.randint(self.min_priority, self.max_priority)
+                    if self.max_priority > self.min_priority
+                    else self.min_priority
                 )
-            )
+                plans.append(
+                    FlightPlan(
+                        plan_id=plan_id,
+                        agent_id=f"uas-{plan_id}",
+                        origin=origin,
+                        destination=destination,
+                        requested_departure=now,
+                        priority=priority,
+                    )
+                )
         return plans
 
     def _sample_poisson(self, lam: float) -> int:
-        """Knuth's algorithm; avoids a numpy dep for a simple arrival process."""
+        """Knuth's algorithm; avoids a numpy dependency for a simple arrival process."""
         if lam <= 0:
             return 0
         threshold = math.exp(-lam)
@@ -52,16 +65,16 @@ class DemandGenerator:
             if p <= threshold:
                 return k - 1
 
-    def _random_free_cell(self, attempts: int = 200) -> Cell:
+    def _random_cell_in_sector(self, sector: Sector, attempts: int = 25) -> Cell:
         for _ in range(attempts):
             cell = (
-                self.rng.randrange(self.grid.width),
-                self.rng.randrange(self.grid.height),
+                self.rng.randrange(sector.x_min, sector.x_max),
+                self.rng.randrange(sector.y_min, sector.y_max),
                 self.rng.randrange(self.grid.layers),
             )
             if self.grid.is_free(cell):
                 return cell
-        raise RuntimeError("could not find a free origin cell")
+        raise RuntimeError(f"could not find a free cell in sector {sector.sector_id}")
 
     def _random_cell_at_distance(self, origin: Cell, attempts: int = 200) -> Cell:
         """A free cell whose Manhattan distance from `origin` falls within
