@@ -20,20 +20,13 @@ from utm.asp.asp import ASP
 from utm.metrics.collector import RunSummary, summarize
 from utm.simulation.demand import DemandGenerator
 from utm.simulation.engine import SimulationEngine
-from utm.solvers.base import Solver
-from utm.solvers.cbs import CBSSolver
-from utm.solvers.independent_astar import IndependentAstarSolver
-from utm.solvers.prioritized import PrioritizedSolver
+from utm.solvers.registry import build_solver
 
-SOLVERS: list[tuple[str, type[Solver]]] = [
-    ("A*", IndependentAstarSolver),
-    ("Prioritised", PrioritizedSolver),
-    ("CBS", CBSSolver),
-]
+SOLVERS = ["astar", "prioritized", "cbs"]
 
 
 def run_once(
-    solver_cls: type[Solver],
+    solver_name: str,
     grid: Grid,
     network: SectorNetwork,
     seed: int,
@@ -49,7 +42,7 @@ def run_once(
             sector=sector,
             network=network,
             grid=grid,
-            solver=solver_cls(),
+            solver=build_solver(solver_name),
             max_wait_ticks=max_wait,
         )
         for sid, sector in network.sectors.items()
@@ -96,9 +89,9 @@ def main() -> None:
     rows: list[dict] = []
     for s in range(args.seeds):
         seed = args.seed0 + s
-        for label, cls in SOLVERS:
+        for solver_name in SOLVERS:
             summary = run_once(
-                cls,
+                solver_name,
                 grid,
                 network,
                 seed=seed,
@@ -111,7 +104,7 @@ def main() -> None:
             )
             row = {
                 "seed": seed,
-                "solver": label,
+                "solver": solver_name,
                 "arrival_rate": args.arrival_rate,
                 "sectors": args.sectors,
                 "submitted": summary.submitted,
@@ -127,7 +120,7 @@ def main() -> None:
             }
             rows.append(row)
             print(
-                f"seed={seed} solver={label:<12} "
+                f"seed={seed} solver={solver_name:<12} "
                 f"sub={summary.submitted} done={summary.completed} "
                 f"rej={summary.rejected} delay={summary.mean_delay:.2f} "
                 f"ho={summary.total_handover_completions} "
