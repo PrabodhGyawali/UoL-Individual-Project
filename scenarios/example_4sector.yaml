@@ -1,0 +1,21 @@
+# Four ASPs in a 2x2 grid, two altitude layers, higher demand + CBS on one sector.
+grid:
+  width: 8
+  height: 8
+  layers: 2
+
+sectors:
+  rows: 2
+  cols: 2
+
+demand:
+  arrival_rate: 0.3
+  seed: 7
+  min_priority: 0
+  max_priority: 3
+
+solver: prioritized
+solver_overrides:
+  r0c0: cbs
+max_wait_ticks: 25
+duration: 300

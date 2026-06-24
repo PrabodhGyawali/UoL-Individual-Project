@@ -1,0 +1,17 @@
+# Two ASPs side-by-side (1 row x 2 cols), single altitude layer.
+grid:
+  width: 8
+  height: 6
+  layers: 1
+
+sectors:
+  rows: 1
+  cols: 2
+
+demand:
+  arrival_rate: 0.25
+  seed: 42
+
+solver: prioritized
+max_wait_ticks: 20
+duration: 200

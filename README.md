@@ -11,7 +11,7 @@ Plan:
 - [ ] Code PIBT
 
 ### UTM Simulation
-- [ ] Simulate UTM Airspace
+- [x] Multi-ASP airspace with handovers
 
 ## Setup
 
@@ -29,6 +29,16 @@ pytest
 python -m pytest tests/ -v
 ```
 
+## Run a scenario
+
+```bash
+python scripts/run_simulation.py --scenario scenarios/example_2sector.yaml --steps 100
+python scripts/run_simulation.py --scenario scenarios/example_2sector.yaml --solver cbs \\
+  --out results/summary.csv --trajectory-out results/traj.csv
+```
+
+YAML sets grid, sector tiling, demand, solver, and duration. CLI can override solver and steps.
+
 ## Benchmarks
 
 Compare Independent A*, Prioritised, and CBS (runtime, success, conflicts, path length, makespan):
@@ -41,14 +51,13 @@ python scripts/benchmark_planners.py --agents 20 --grid 10x10 --trials 10 --out 
 ## Simulation sweep
 
 ```bash
-python scripts/experiment_system.py --ticks 50 --seeds 5 --arrival-rate 0.5 --out results/sweep.csv
+python scripts/experiment_system.py --grid 12x12 --sectors 1x2 --ticks 50 --seeds 5 \\
+  --arrival-rate 0.2 --out results/sweep.csv
 ```
 
-Compares A*, Prioritised, and CBS over seeds. Demand is Poisson (`arrival_rate` = expected plans per tick), optional OD distance band.
+Compares registry solvers (`astar`, `prioritized`, `cbs`) over seeds. Demand is Poisson per sector.
 
-Metrics: submitted, completed, rejected, mean delay, rejection rate, mean path length.
-
-- Failed authorizations are deferred (`requested_departure = now+1`) until `max_wait` then rejected.
+Metrics: submitted, completed, rejected, mean delay, rejection rate, handovers, solver time.
 
 ## Path playback (pygame)
 
