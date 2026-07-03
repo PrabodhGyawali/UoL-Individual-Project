@@ -1,4 +1,6 @@
 pyyaml>=6.0
+matplotlib>=3.8
 pytest>=7.0
 pygame>=2.5
+
 

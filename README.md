@@ -39,6 +39,16 @@ python scripts/run_simulation.py --scenario scenarios/example_2sector.yaml --sol
 
 YAML sets grid, sector tiling, demand, solver, and duration. CLI can override solver and steps.
 
+## Trajectory plot (matplotlib)
+
+Static top-down plot of sector bounds and agent paths after a run:
+
+```bash
+python scripts/visualize.py --scenario scenarios/example_2sector.yaml --steps 60 --out results/run.png
+```
+
+Without `--out`, opens an interactive window (`plt.show()`).
+
 ## Benchmarks
 
 Compare Independent A*, Prioritised, and CBS (runtime, success, conflicts, path length, makespan):

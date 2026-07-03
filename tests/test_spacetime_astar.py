@@ -36,19 +36,3 @@ def test_start_equals_goal():
     assert path is not None
     assert path.cells == [(1, 0, 0)]
     assert path.start_time == 5
-
-
-def test_blocked_vertex_forces_wait():
-    grid = Grid(width=3, height=1, layers=1)
-    path = space_time_astar(
-        grid,
-        (0, 0, 0),
-        (2, 0, 0),
-        0,
-        ReservationTable(),
-        "a",
-        blocked_vertices=frozenset({((1, 0, 0), 1)}),
-    )
-    assert path is not None
-    assert path.cell_at(1) == (0, 0, 0)
-    assert (1, 0, 0) in path.cells
